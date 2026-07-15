@@ -5,6 +5,7 @@ import hotelService from '../services/hotelService';
 import Spinner from '../components/Spinner';
 import DeleteModal from '../components/DeleteModal';
 import Toast from '../components/Toast';
+import ImageManager from '../components/ImageManager';
 
 function HotelDetails() {
   const { id } = useParams();
@@ -18,20 +19,22 @@ function HotelDetails() {
   const [showDelete, setShowDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  const fetchHotel = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const result = await hotelService.getById(id);
+      setHotel(result.data.hotel);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load hotel details');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchHotel = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const result = await hotelService.getById(id);
-        setHotel(result.data.hotel);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load hotel details');
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchHotel();
   }, [id]);
 
@@ -47,6 +50,11 @@ function HotelDetails() {
     } finally {
       setDeleting(false);
     }
+  };
+
+  const handleImagesChanged = () => {
+    fetchHotel();
+    setActiveImageIndex(0);
   };
 
   const renderStars = (rating) => {
@@ -77,6 +85,13 @@ function HotelDetails() {
 
   if (!hotel) return null;
 
+  const images = hotel.images || [];
+  const sortedImages = [...images].sort((a, b) => {
+    if (a.isPrimary) return -1;
+    if (b.isPrimary) return 1;
+    return a.sortOrder - b.sortOrder;
+  });
+
   return (
     <div className="container py-4">
       <nav aria-label="breadcrumb" className="mb-3">
@@ -90,12 +105,37 @@ function HotelDetails() {
       <div className="card shadow-sm">
         <div className="row g-0">
           <div className="col-md-5">
-            <div
-              className="bg-secondary bg-opacity-25 d-flex align-items-center justify-content-center h-100"
-              style={{ minHeight: '300px' }}
-            >
-              <i className="bi bi-building text-muted" style={{ fontSize: '5rem' }}></i>
-            </div>
+            {sortedImages.length > 0 ? (
+              <div>
+                <img
+                  src={sortedImages[activeImageIndex]?.imageUrl}
+                  alt={sortedImages[activeImageIndex]?.caption || hotel.name}
+                  className="w-100"
+                  style={{ height: '350px', objectFit: 'cover' }}
+                />
+                {sortedImages.length > 1 && (
+                  <div className="d-flex gap-1 p-2 overflow-auto">
+                    {sortedImages.map((img, idx) => (
+                      <img
+                        key={img.id}
+                        src={img.imageUrl}
+                        alt={img.caption || `Photo ${idx + 1}`}
+                        className={`rounded cursor-pointer border ${idx === activeImageIndex ? 'border-primary border-2' : 'border-secondary'}`}
+                        style={{ width: '60px', height: '45px', objectFit: 'cover', cursor: 'pointer', opacity: idx === activeImageIndex ? 1 : 0.7 }}
+                        onClick={() => setActiveImageIndex(idx)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div
+                className="bg-secondary bg-opacity-25 d-flex align-items-center justify-content-center h-100"
+                style={{ minHeight: '300px' }}
+              >
+                <i className="bi bi-building text-muted" style={{ fontSize: '5rem' }}></i>
+              </div>
+            )}
           </div>
           <div className="col-md-7">
             <div className="card-body p-4">
@@ -155,6 +195,12 @@ function HotelDetails() {
           </div>
         </div>
       </div>
+
+      {isAdmin && (
+        <div className="mt-4">
+          <ImageManager hotelId={hotel.id} images={sortedImages} onImagesChanged={handleImagesChanged} />
+        </div>
+      )}
 
       <div className="mt-3">
         <Link to="/hotels" className="btn btn-outline-primary">

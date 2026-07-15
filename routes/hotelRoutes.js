@@ -7,8 +7,9 @@ const {
   update,
   delete: deleteHotel
 } = require('../controllers/hotelController');
-const { authenticate } = require('../middleware/auth');
-const { authorize } = require('../middleware/auth');
+const { uploadImages, getImages, deleteImage, setPrimary } = require('../controllers/imageController');
+const { authenticate, authorize } = require('../middleware/auth');
+const { upload } = require('../middleware/upload');
 const {
   hotelCreateRules,
   hotelUpdateRules,
@@ -47,6 +48,34 @@ router.delete(
   authenticate,
   authorize('admin'),
   deleteHotel
+);
+
+// POST /api/hotels/:id/images - Upload images (admin only, max 5 files)
+router.post(
+  '/:id/images',
+  authenticate,
+  authorize('admin'),
+  upload.array('images', 5),
+  uploadImages
+);
+
+// GET /api/hotels/:id/images - Get hotel images (public)
+router.get('/:id/images', getImages);
+
+// DELETE /api/hotels/:id/images/:imageId - Delete image (admin only)
+router.delete(
+  '/:id/images/:imageId',
+  authenticate,
+  authorize('admin'),
+  deleteImage
+);
+
+// PATCH /api/hotels/:id/images/:imageId/primary - Set primary image (admin only)
+router.patch(
+  '/:id/images/:imageId/primary',
+  authenticate,
+  authorize('admin'),
+  setPrimary
 );
 
 module.exports = router;

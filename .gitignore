@@ -4,5 +4,11 @@ data/
 *.db-wal
 *.db-shm
 
+# Uploaded files
+uploads/*
+!uploads/hotels/
+uploads/hotels/*
+!uploads/hotels/.gitkeep
+
 # Environment variables
 .env

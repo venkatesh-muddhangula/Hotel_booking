@@ -1,6 +1,20 @@
+const multer = require('multer');
+
 function errorHandler(err, req, res, next) {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal server error';
+
+  // Handle Multer errors
+  if (err instanceof multer.MulterError) {
+    statusCode = 400;
+    if (err.code === 'LIMIT_FILE_SIZE') message = 'File too large. Maximum size is 5MB.';
+    else if (err.code === 'LIMIT_UNEXPECTED_FILE') message = 'Too many files. Maximum is 5.';
+    else message = err.message;
+  }
+
+  if (err.message && err.message.includes('Only JPEG, PNG and WebP')) {
+    statusCode = 400;
+  }
 
   // Handle Sequelize unique constraint errors
   if (err.name === 'SequelizeUniqueConstraintError') {
