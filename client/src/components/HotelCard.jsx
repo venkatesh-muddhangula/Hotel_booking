@@ -1,9 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
+function getHotelImage(hotel) {
+  if (!hotel.images || hotel.images.length === 0) return null;
+  const primary = hotel.images.find(img => img.isPrimary);
+  return primary || hotel.images[0];
+}
+
 function HotelCard({ hotel, onDelete }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const image = getHotelImage(hotel);
 
   const renderStars = (rating) => {
     const stars = [];
@@ -21,12 +28,21 @@ function HotelCard({ hotel, onDelete }) {
   return (
     <div className="col">
       <div className="card h-100 shadow-sm">
-        <div
-          className="card-img-top bg-secondary bg-opacity-25 d-flex align-items-center justify-content-center"
-          style={{ height: '200px' }}
-        >
-          <i className="bi bi-building text-muted" style={{ fontSize: '3rem' }}></i>
-        </div>
+        {image ? (
+          <img
+            src={image.imageUrl}
+            alt={image.caption || hotel.name}
+            className="card-img-top"
+            style={{ height: '200px', objectFit: 'cover' }}
+          />
+        ) : (
+          <div
+            className="card-img-top bg-secondary bg-opacity-25 d-flex align-items-center justify-content-center"
+            style={{ height: '200px' }}
+          >
+            <i className="bi bi-building text-muted" style={{ fontSize: '3rem' }}></i>
+          </div>
+        )}
         <div className="card-body">
           <div className="d-flex justify-content-between align-items-start mb-2">
             <h5 className="card-title mb-0">{hotel.name}</h5>

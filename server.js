@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const path = require('path');
 const helmet = require('helmet');
 const { execSync } = require('child_process');
 const db = require('./models/index.js');
@@ -11,8 +12,11 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // ---- Middleware ------------------------------------------------------------
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(express.json({ limit: '10kb' }));
+
+// ---- Static Files ----------------------------------------------------------
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ---- API Routes -----------------------------------------------------------
 app.use('/api', routes);
